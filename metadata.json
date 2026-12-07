@@ -1,0 +1,6 @@
+{
+  "name": "Panda Glide",
+  "description": "3D endless panda sled-runner across icy city canals, water slides, snowy villages, sandstone canyons, and elevated skyline tracks.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

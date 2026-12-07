@@ -1,0 +1,224 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Hardened Primitives ---
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidItemSlug(slug) {
+      return slug is string && slug.size() >= 1 && slug.size() <= 40 && slug.matches('^[a-z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // --- Validation Blueprints ---
+    function isValidProfile(data, uid) {
+      return data.keys().hasAll([
+        'uid', 'displayName', 'highScore', 'bestDistance', 'totalRuns',
+        'coins', 'diamonds', 'mysteryBoxes',
+        'magnetLevel', 'shieldLevel', 'multiplierLevel',
+        'equippedSled', 'equippedCosmetic', 'unlockedItems',
+        'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'uid', 'displayName', 'highScore', 'bestDistance', 'totalRuns',
+        'coins', 'diamonds', 'mysteryBoxes',
+        'magnetLevel', 'shieldLevel', 'multiplierLevel',
+        'equippedSled', 'equippedCosmetic', 'unlockedItems',
+        'createdAt', 'updatedAt'
+      ])
+      && data.uid == uid
+      && isValidId(data.uid)
+      && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 32
+      && data.highScore is int && data.highScore >= 0 && data.highScore <= 50000000
+      && data.bestDistance is int && data.bestDistance >= 0 && data.bestDistance <= 5000000
+      && data.totalRuns is int && data.totalRuns >= 0 && data.totalRuns <= 1000000
+      && data.coins is int && data.coins >= 0 && data.coins <= 10000000
+      && data.diamonds is int && data.diamonds >= 0 && data.diamonds <= 1000000
+      && data.mysteryBoxes is int && data.mysteryBoxes >= 0 && data.mysteryBoxes <= 9999
+      && data.magnetLevel is int && data.magnetLevel >= 0 && data.magnetLevel <= 5
+      && data.shieldLevel is int && data.shieldLevel >= 0 && data.shieldLevel <= 5
+      && data.multiplierLevel is int && data.multiplierLevel >= 0 && data.multiplierLevel <= 5
+      && isValidItemSlug(data.equippedSled)
+      && isValidItemSlug(data.equippedCosmetic)
+      && data.unlockedItems is list
+      && data.unlockedItems.size() >= 1
+      && data.unlockedItems.size() <= 24
+      && data.unlockedItems[0] is string
+      && data.unlockedItems[0].size() <= 40
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidLeaderboardEntry(data, uid) {
+      return data.keys().hasAll([
+        'uid', 'displayName', 'highScore', 'bestDistance', 'equippedSled', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'uid', 'displayName', 'highScore', 'bestDistance', 'equippedSled', 'updatedAt'
+      ])
+      && data.uid == uid
+      && isValidId(data.uid)
+      && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 32
+      && data.highScore is int && data.highScore >= 0 && data.highScore <= 50000000
+      && data.bestDistance is int && data.bestDistance >= 0 && data.bestDistance <= 5000000
+      && isValidItemSlug(data.equippedSled)
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidRunRecord(data, runId) {
+      return data.keys().hasAll([
+        'runId', 'uid', 'score', 'distance', 'coinsCollected', 'diamondsCollected',
+        'boxesCollected', 'worldReached', 'durationSec', 'receiptSig', 'createdAt'
+      ]) && data.keys().hasOnly([
+        'runId', 'uid', 'score', 'distance', 'coinsCollected', 'diamondsCollected',
+        'boxesCollected', 'worldReached', 'durationSec', 'receiptSig', 'createdAt'
+      ])
+      && data.runId == runId
+      && isValidId(data.runId)
+      && data.uid == request.auth.uid
+      && isValidId(data.uid)
+      && data.score is int && data.score >= 0 && data.score <= 50000000
+      && data.distance is int && data.distance >= 0 && data.distance <= 5000000
+      && data.coinsCollected is int && data.coinsCollected >= 0 && data.coinsCollected <= 25000
+      && data.diamondsCollected is int && data.diamondsCollected >= 0 && data.diamondsCollected <= 100
+      && data.boxesCollected is int && data.boxesCollected >= 0 && data.boxesCollected <= 20
+      && data.worldReached is string && data.worldReached.size() >= 1 && data.worldReached.size() <= 40
+      && data.durationSec is int && data.durationSec >= 1 && data.durationSec <= 86400
+      && data.receiptSig is string && data.receiptSig.size() >= 8 && data.receiptSig.size() <= 128
+      && data.createdAt == request.time;
+    }
+
+    // --- Collection: profiles/{uid} ---
+    match /profiles/{uid} {
+      allow get: if isValidId(uid) && isOwner(uid);
+      allow list: if false;
+      allow create: if isValidId(uid)
+        && isOwner(uid)
+        && isValidProfile(incoming(), uid)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && incoming().coins <= 50000
+        && incoming().diamonds <= 500;
+      allow update: if isValidId(uid)
+        && isOwner(uid)
+        && isValidProfile(incoming(), uid)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().highScore >= existing().highScore
+        && incoming().bestDistance >= existing().bestDistance
+        && incoming().totalRuns >= existing().totalRuns
+        && incoming().totalRuns <= existing().totalRuns + 500
+        && (
+          // Action 1: Complete Run (upgrades & unlocks cannot change during run submission)
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName', 'highScore', 'bestDistance', 'totalRuns',
+              'coins', 'diamonds', 'mysteryBoxes', 'updatedAt'
+            ])
+            && incoming().totalRuns == existing().totalRuns + 1
+            && incoming().coins <= existing().coins + 25000
+            && incoming().diamonds <= existing().diamonds + 100
+            && incoming().mysteryBoxes <= existing().mysteryBoxes + 10
+          )
+          ||
+          // Action 2: Initial Guest Progress Link (only when cloud profile has 0 runs)
+          (
+            existing().totalRuns == 0
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName', 'highScore', 'bestDistance', 'totalRuns',
+              'coins', 'diamonds', 'mysteryBoxes', 'unlockedItems',
+              'magnetLevel', 'shieldLevel', 'multiplierLevel',
+              'equippedSled', 'equippedCosmetic', 'updatedAt'
+            ])
+            && incoming().coins <= existing().coins + 50000
+            && incoming().diamonds <= existing().diamonds + 250
+            && incoming().mysteryBoxes <= existing().mysteryBoxes + 20
+            && incoming().magnetLevel >= existing().magnetLevel
+            && incoming().shieldLevel >= existing().shieldLevel
+            && incoming().multiplierLevel >= existing().multiplierLevel
+          )
+          ||
+          // Action 3: Shop Upgrade or Cosmetic Purchase (must spend coins or diamonds)
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'coins', 'diamonds', 'magnetLevel', 'shieldLevel', 'multiplierLevel',
+              'unlockedItems', 'equippedSled', 'equippedCosmetic', 'updatedAt'
+            ])
+            && incoming().coins <= existing().coins
+            && incoming().diamonds <= existing().diamonds
+            && (incoming().coins < existing().coins || incoming().diamonds < existing().diamonds)
+            && incoming().magnetLevel >= existing().magnetLevel && incoming().magnetLevel <= existing().magnetLevel + 1
+            && incoming().shieldLevel >= existing().shieldLevel && incoming().shieldLevel <= existing().shieldLevel + 1
+            && incoming().multiplierLevel >= existing().multiplierLevel && incoming().multiplierLevel <= existing().multiplierLevel + 1
+          )
+          ||
+          // Action 4: Equip Cosmetic or Sled or Rename
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName', 'equippedSled', 'equippedCosmetic', 'updatedAt'
+            ])
+          )
+          ||
+          // Action 5: Open Mystery Box
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'mysteryBoxes', 'coins', 'diamonds', 'unlockedItems', 'updatedAt'
+            ])
+            && incoming().mysteryBoxes == existing().mysteryBoxes - 1
+            && incoming().coins <= existing().coins + 5000
+            && incoming().diamonds <= existing().diamonds + 25
+          )
+        );
+      allow delete: if false;
+    }
+
+    // --- Collection: leaderboard/{uid} ---
+    match /leaderboard/{uid} {
+      allow get: if isValidId(uid) && isSignedIn();
+      allow list: if isSignedIn() && resource.data.highScore is int && resource.data.highScore >= 0;
+      allow create: if isValidId(uid)
+        && isOwner(uid)
+        && isValidLeaderboardEntry(incoming(), uid)
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(uid)
+        && isOwner(uid)
+        && isValidLeaderboardEntry(incoming(), uid)
+        && incoming().uid == existing().uid
+        && incoming().updatedAt == request.time
+        && incoming().highScore >= existing().highScore
+        && incoming().bestDistance >= existing().bestDistance
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'highScore', 'bestDistance', 'equippedSled', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    // --- Collection: runs/{runId} ---
+    match /runs/{runId} {
+      allow get: if isValidId(runId) && isSignedIn() && existing().uid == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.uid == request.auth.uid;
+      allow create: if isValidId(runId) && isSignedIn() && isValidRunRecord(incoming(), runId);
+      allow update, delete: if false;
+    }
+  }
+}

@@ -1,0 +1,249 @@
+{
+  "entities": {
+    "PlayerProfile": {
+      "title": "PlayerProfile",
+      "description": "Private player progression, currencies, upgrades, and unlocked cosmetics.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the player.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Player display name shown in profile and leaderboard.",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "highScore": {
+          "type": "integer",
+          "description": "Best single-run score achieved."
+        },
+        "bestDistance": {
+          "type": "integer",
+          "description": "Longest distance in meters achieved in a single run."
+        },
+        "totalRuns": {
+          "type": "integer",
+          "description": "Total completed runs."
+        },
+        "coins": {
+          "type": "integer",
+          "description": "Current Gold Coin balance."
+        },
+        "diamonds": {
+          "type": "integer",
+          "description": "Current Diamond balance."
+        },
+        "mysteryBoxes": {
+          "type": "integer",
+          "description": "Unopened Mystery Box count."
+        },
+        "magnetLevel": {
+          "type": "integer",
+          "description": "Coin Magnet upgrade level (0-5)."
+        },
+        "shieldLevel": {
+          "type": "integer",
+          "description": "Bubble Shield upgrade level (0-5)."
+        },
+        "multiplierLevel": {
+          "type": "integer",
+          "description": "Score Multiplier upgrade level (0-5)."
+        },
+        "equippedSled": {
+          "type": "string",
+          "description": "Currently equipped sled ID.",
+          "minLength": 1,
+          "maxLength": 40,
+          "pattern": "^[a-z0-9_\\-]+$"
+        },
+        "equippedCosmetic": {
+          "type": "string",
+          "description": "Currently equipped panda accessory ID.",
+          "minLength": 1,
+          "maxLength": 40,
+          "pattern": "^[a-z0-9_\\-]+$"
+        },
+        "unlockedItems": {
+          "type": "array",
+          "description": "Bounded list of unlocked sled and cosmetic IDs (max 24)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of profile creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last profile update."
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "highScore",
+        "bestDistance",
+        "totalRuns",
+        "coins",
+        "diamonds",
+        "mysteryBoxes",
+        "magnetLevel",
+        "shieldLevel",
+        "multiplierLevel",
+        "equippedSled",
+        "equippedCosmetic",
+        "unlockedItems",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Public high-score entry without PII.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Public player handle.",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "highScore": {
+          "type": "integer",
+          "description": "Player's highest verified score."
+        },
+        "bestDistance": {
+          "type": "integer",
+          "description": "Player's longest run in meters."
+        },
+        "equippedSled": {
+          "type": "string",
+          "description": "Player's equipped sled ID.",
+          "minLength": 1,
+          "maxLength": 40,
+          "pattern": "^[a-z0-9_\\-]+$"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of record update."
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "highScore",
+        "bestDistance",
+        "equippedSled",
+        "updatedAt"
+      ]
+    },
+    "RunRecord": {
+      "title": "RunRecord",
+      "description": "Immutable completed run record with server verification signature.",
+      "type": "object",
+      "properties": {
+        "runId": {
+          "type": "string",
+          "description": "Unique run identifier.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "uid": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "score": {
+          "type": "integer",
+          "description": "Final run score."
+        },
+        "distance": {
+          "type": "integer",
+          "description": "Distance traveled in meters."
+        },
+        "coinsCollected": {
+          "type": "integer",
+          "description": "Coins collected during run."
+        },
+        "diamondsCollected": {
+          "type": "integer",
+          "description": "Diamonds collected during run."
+        },
+        "boxesCollected": {
+          "type": "integer",
+          "description": "Mystery boxes collected during run."
+        },
+        "worldReached": {
+          "type": "string",
+          "description": "Highest world reached during run.",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "durationSec": {
+          "type": "integer",
+          "description": "Run duration in seconds."
+        },
+        "receiptSig": {
+          "type": "string",
+          "description": "Server HMAC verification signature.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of run submission."
+        }
+      },
+      "required": [
+        "runId",
+        "uid",
+        "score",
+        "distance",
+        "coinsCollected",
+        "diamondsCollected",
+        "boxesCollected",
+        "worldReached",
+        "durationSec",
+        "receiptSig",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/profiles/{uid}": {
+      "schema": {
+        "$ref": "#/entities/PlayerProfile"
+      },
+      "description": "Owner-only player profile storing progression, currency balances, upgrades, and cosmetics."
+    },
+    "/leaderboard/{uid}": {
+      "schema": {
+        "$ref": "#/entities/LeaderboardEntry"
+      },
+      "description": "Public high-score leaderboard entries containing only non-PII display stats."
+    },
+    "/runs/{runId}": {
+      "schema": {
+        "$ref": "#/entities/RunRecord"
+      },
+      "description": "Immutable per-run telemetry and anti-tamper receipt records scoped by owner UID."
+    }
+  }
+}
